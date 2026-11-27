@@ -1,0 +1,11 @@
+# Құпиялар – ешқашан Git-ке түспейді
+.env
+# Резервтік көшірмелер
+backups/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.db
+.venv/
