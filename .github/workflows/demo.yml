@@ -1,0 +1,57 @@
+name: Demo (deploy, monitoring, backup, audit)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 0. .env дайындау (кездейсоқ құпия сөз)
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          grep -v PASSWORD .env
+      - name: 1. Өрістету (deploy.sh)
+        run: ./scripts/deploy.sh
+      - name: 2. Демо деректер (seed.sh)
+        run: ./scripts/seed.sh
+      - name: 3. Күйді тексеру (status.sh)
+        run: ./scripts/status.sh
+      - name: 4. Апатты модельдеу – ДҚ сервисін тоқтату
+        run: |
+          docker compose stop db
+          sleep 3
+          echo "--- /health ДҚ тоқтағанда:"
+          curl -s -w "\nHTTP %{http_code}\n" http://localhost:8080/health || true
+          echo "--- status.sh:"
+          ./scripts/status.sh || echo ">>> status.sh: жүйе ақаулы (exit code $?)"
+          echo "--- ДҚ-ны қайта қосу:"
+          docker compose start db
+          for i in $(seq 1 20); do curl -fs http://localhost:8080/health && break; sleep 2; done
+          echo
+      - name: 5. Логтарды талдау (logs.sh)
+        run: ./scripts/logs.sh 30m
+      - name: 6. Резервтік көшіру (backup.sh)
+        run: ./scripts/backup.sh
+      - name: 7. Деректерді жою және қалпына келтіру (restore.sh)
+        run: |
+          echo "--- Жоюға дейін:"
+          curl -s http://localhost:8080/api/orders | python3 -c "import json,sys; print('orders:', len(json.load(sys.stdin)))"
+          docker compose exec -T db psql -U courier_app -d courier -c "DELETE FROM order_status_history; DELETE FROM orders;"
+          echo "--- Жойылғаннан кейін:"
+          curl -s http://localhost:8080/api/orders | python3 -c "import json,sys; print('orders:', len(json.load(sys.stdin)))"
+          ./scripts/restore.sh "$(ls -1t backups/*.sql.gz | head -1)" --yes
+          echo "--- Қалпына келтірілгеннен кейін:"
+          curl -s http://localhost:8080/api/orders | python3 -c "import json,sys; print('orders:', len(json.load(sys.stdin)))"
+          curl -s http://localhost:8080/api/orders/1/history
+          echo
+      - name: 8. Қауіпсіздік аудиті (audit.sh)
+        run: ./scripts/audit.sh
+      - name: 9. Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --severity HIGH,CRITICAL --ignore-unfixed courier-delivery:1.0.0
+      - if: always()
+        run: docker compose down -v
