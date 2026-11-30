@@ -1,5 +1,7 @@
 # 🚚 Courier Delivery – курьерлік жеткізу қызметінің ақпараттық жүйесі
 
+[![CI](https://github.com/Karakat12/courier-delivery/actions/workflows/ci.yml/badge.svg)](https://github.com/Karakat12/courier-delivery/actions/workflows/ci.yml)
+
 СӨЖ №15, 17-нұсқа • «DevOps қолданбалы аспектілері»
 
 Тапсырыстарды тіркеу, курьерлерді тағайындау және жеткізу күйін бақылауға арналған REST API.
