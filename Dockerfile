@@ -10,8 +10,9 @@ LABEL org.opencontainers.image.title="courier-delivery" \
       org.opencontainers.image.description="Курьерлік жеткізу қызметінің ақпараттық жүйесі"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-# root емес пайдаланушы
-RUN groupadd --system --gid 10001 app && \
+# ОЖ пакеттерінің қауіпсіздік жаңартулары (Trivy есебі бойынша) + root емес пайдаланушы
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* && \
+    groupadd --system --gid 10001 app && \
     useradd --system --uid 10001 --gid app --no-create-home app
 WORKDIR /app
 COPY --from=builder /install /usr/local

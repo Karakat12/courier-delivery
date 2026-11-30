@@ -29,6 +29,7 @@ METRICS = {"requests": {}, "errors": 0, "started": time.time()}
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    app.json.ensure_ascii = False  # кирилл/қазақ әріптерін JSON-да оқылатындай шығару
     db.init_db()
     log.info("app started version=%s db=%s", APP_VERSION, "postgres" if db.is_postgres() else "sqlite")
 

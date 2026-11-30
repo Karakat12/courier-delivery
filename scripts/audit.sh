@@ -19,7 +19,7 @@ check "privileged режимі өшірулі"                 "[ \"\$(docker in
 
 log "3. Ашық порттар"
 docker compose ps --format "  {{.Service}}: {{.Ports}}"
-check "ДҚ порты хостқа ашылмаған"                 "[ -z \"\$(docker compose port db 5432 2>/dev/null)\" ]"
+check "ДҚ порты хостқа ашылмаған"                 "[ -z \"\$(docker port \$(docker compose ps -q db))\" ]"
 check "app тек 127.0.0.1-де тыңдайды"            "docker compose port app 8000 | grep -q '^127.0.0.1:'"
 check "backend желісі internal (оқшауланған)"    "[ \"\$(docker network inspect -f '{{.Internal}}' courier-delivery_backend)\" = true ]"
 
